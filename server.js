@@ -12,7 +12,6 @@ import driverRoutes from './routes/drivers.js';
 import busRoutes from './routes/buses.js';
 import { startGpsSimulation } from './services/gpsSimulator.js';
 import { handleSocketConnections } from './sockets/busSocket.js';
-import User from './models/User.js';
 
 // Load env vars
 dotenv.config();
@@ -53,51 +52,20 @@ handleSocketConnections(io);
 // Start GPS Simulation
 startGpsSimulation(io);
 
-// Auto-seed default credentials for easy evaluation
-const seedDefaultUsers = async () => {
-  try {
-    const usersCount = await User.countDocuments();
-    if (usersCount === 0) {
-      console.log('Seeding default accounts...');
-      
-      await User.create({
-        username: 'superadmin',
-        email: 'superadmin@bustrack.com',
-        password: 'superadmin123',
-        role: 'SuperAdmin',
-      });
-      
-      await User.create({
-        username: 'admin',
-        email: 'admin@bustrack.com',
-        password: 'admin123',
-        role: 'Admin',
-      });
-      
-      await User.create({
-        username: 'user',
-        email: 'user@bustrack.com',
-        password: 'user123',
-        role: 'User',
-      });
 
-      console.log('==================================================');
-      console.log('Default Accounts Seeding Complete:');
-      console.log('  1. Super Admin: superadmin@bustrack.com / superadmin123');
-      console.log('  2. Admin:       admin@bustrack.com / admin123');
-      console.log('  3. Normal User: user@bustrack.com / user123');
-      console.log('==================================================');
-    } else {
-      console.log('Accounts already exist in Database.');
-    }
-  } catch (error) {
-    console.error('Error seeding default users:', error.message);
-  }
-};
 
 // Start Server
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, async () => {
+
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Error: Port ${PORT} is already in use. Please close the process using this port or change the PORT in your .env file.`);
+  } else {
+    console.error('Server error:', error);
+  }
+  process.exit(1);
+});
+
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  await seedDefaultUsers();
 });
